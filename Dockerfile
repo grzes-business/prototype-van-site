@@ -13,9 +13,6 @@ FROM base AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# NEXT_PUBLIC_* values are written into the browser bundle at build time, so they must be build args.
-ARG NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY=""
-ENV NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY=$NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY
 RUN pnpm build
 
 FROM node:22-slim AS run

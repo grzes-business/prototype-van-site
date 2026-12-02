@@ -4,8 +4,8 @@ import Image from "next/image"
 import { useState, type FormEvent } from "react"
 import { toast } from "sonner"
 
-import { FAQ } from "@/lib/content"
-import { sendContactEmail } from "@/lib/web3forms"
+import { CONTACT, FAQ } from "@/lib/content"
+import { checkContact, sendContactEmail } from "@/lib/web3forms"
 
 export function Questions() {
   const [sent, setSent] = useState(false)
@@ -16,7 +16,10 @@ export function Questions() {
     const data = new FormData(event.currentTarget)
     setBusy(true)
     try {
+      const check = await checkContact()
+      if (!check.ok) throw new Error(check.message)
       await sendContactEmail(
+        check.accessKey,
         { name: String(data.get("name")), email: String(data.get("email")), message: String(data.get("message")) },
         data.has("botcheck")
       )
@@ -48,7 +51,11 @@ export function Questions() {
         </div>
         <div className="absolute right-[var(--gutter)] top-14 w-[420px] bg-paper p-8 text-ink max-md:relative max-md:right-auto max-md:top-auto max-md:mx-(--gutter) max-md:-mt-16 max-md:w-auto max-md:p-5">
           <h2 id="kontakt" className="display m-0 text-[44px] leading-none">Napisz lub zadzwoń</h2>
-          <p className="mb-4 mt-3 text-[18px]">Telefon: [numer]<br />E-mail: [adres e-mail]</p>
+          <p className="mb-4 mt-3 text-[18px]">
+            Telefon: {CONTACT.phone ? <a href={`tel:${CONTACT.phone.replace(/\s/g, "")}`}>{CONTACT.phone}</a> : "[numer]"}
+            <br />
+            E-mail: {CONTACT.email ? <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a> : "[adres e-mail]"}
+          </p>
           {sent ? (
             <p className="m-0 text-[18px] font-semibold">Dzięki, wiadomość dotarła.</p>
           ) : (

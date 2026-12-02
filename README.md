@@ -38,10 +38,15 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 ## Deploy with Docker
 
 ```
-cp .env.example .env      # fill in GOOGLE_CALENDAR_ICS_URL and NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY
+cp .env.example .env      # fill in GOOGLE_CALENDAR_ICS_URL and WEB3FORMS_ACCESS_KEY
 docker compose up -d --build
 ```
 
-The site listens on port 3000 (change with `PORT=8080` in `.env`). `NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY` is baked into the
-browser bundle at build time, so after changing it run `docker compose up -d --build` again. `GOOGLE_CALENDAR_ICS_URL`
-is read at runtime; restart with `docker compose up -d` after changing it. Put a reverse proxy (Caddy, nginx) with HTTPS in front.
+The site listens on port 3000 (change with `PORT=8080` in `.env`). `WEB3FORMS_ACCESS_KEY` and `GOOGLE_CALENDAR_ICS_URL`
+are read at runtime; restart with `docker compose up -d` after changing either.
+
+### How the forms send email
+
+The browser posts to `/api/inquiry` (or `/api/contact`). The server re-checks the dates against a fresh read of the
+calendar and returns the Web3Forms key; the browser then submits to Web3Forms, which emails the owner. Web3Forms' free
+plan refuses server-side submissions (HTTP 403), which is why the last hop happens in the browser. Put a reverse proxy (Caddy, nginx) with HTTPS in front.

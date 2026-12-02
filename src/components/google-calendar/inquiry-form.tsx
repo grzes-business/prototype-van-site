@@ -7,7 +7,6 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import type { DateRange as PickerRange } from "react-day-picker"
 import { toast } from "sonner"
 
-import { verifyInquiry } from "@/app/actions"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -36,7 +35,7 @@ import {
   type DayRange,
 } from "@/lib/dates"
 import { inquirySchema, type Inquiry, type InquiryInput } from "@/lib/inquiry-schema"
-import { sendInquiryEmail, web3formsAccessKey } from "@/lib/web3forms"
+import { checkInquiry, sendInquiryEmail } from "@/lib/web3forms"
 
 const PEOPLE_OPTIONS = Array.from({ length: BOOKING_RULES.maxPeople }, (_, i) => String(i + 1))
 
@@ -88,7 +87,7 @@ export function InquiryForm({ booked }: { booked: DayRange[] }) {
   }
 
   async function onSubmit(values: Inquiry, event?: BaseSyntheticEvent) {
-    const check = await verifyInquiry(values)
+    const check = await checkInquiry(values)
     if (!check.ok) {
       for (const [field, message] of Object.entries(check.fieldErrors ?? {})) {
         form.setError(field as keyof InquiryInput, { message })
@@ -101,7 +100,7 @@ export function InquiryForm({ booked }: { booked: DayRange[] }) {
 
     try {
       const botcheck = new FormData(event?.target as HTMLFormElement).has("botcheck")
-      await sendInquiryEmail(values, botcheck)
+      await sendInquiryEmail(check.accessKey, values, botcheck)
       setSent(true)
       form.reset(EMPTY_FORM)
     } catch (error) {
@@ -310,11 +309,6 @@ export function InquiryForm({ booked }: { booked: DayRange[] }) {
           <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Sending…" : "Send request"}
           </Button>
-          {!web3formsAccessKey && (
-            <p className="text-xs text-muted-foreground">
-              Email isn&apos;t configured yet — set NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY.
-            </p>
-          )}
         </div>
       </FieldGroup>
     </form>
