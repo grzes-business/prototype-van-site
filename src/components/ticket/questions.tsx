@@ -51,11 +51,15 @@ export function Questions() {
         </div>
         <div className="absolute right-[var(--gutter)] top-14 w-[420px] bg-paper p-8 text-ink max-md:relative max-md:right-auto max-md:top-auto max-md:mx-(--gutter) max-md:-mt-16 max-md:w-auto max-md:p-5">
           <h2 id="kontakt" className="display m-0 text-[44px] leading-none">Napisz lub zadzwoń</h2>
-          <p className="mb-4 mt-3 text-[18px]">
-            Telefon: {CONTACT.phone ? <a href={`tel:${CONTACT.phone.replace(/\s/g, "")}`}>{CONTACT.phone}</a> : "[numer]"}
-            <br />
-            E-mail: {CONTACT.email ? <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a> : "[adres e-mail]"}
-          </p>
+          {CONTACT.phone || CONTACT.email ? (
+            <p className="mb-4 mt-3 text-[18px]">
+              {CONTACT.phone ? <>Telefon: <a href={`tel:${CONTACT.phone.replace(/\s/g, "")}`}>{CONTACT.phone}</a></> : null}
+              {CONTACT.phone && CONTACT.email ? <br /> : null}
+              {CONTACT.email ? <>E-mail: <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></> : null}
+            </p>
+          ) : (
+            <div className="mt-3" />
+          )}
           {sent ? (
             <p className="m-0 text-[18px] font-semibold">Dzięki, wiadomość dotarła.</p>
           ) : (

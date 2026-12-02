@@ -1,4 +1,4 @@
-/** Shown in the contact section. Empty values render a [placeholder]. */
+/** Shown in the contact section. An empty value is left out (no placeholder on the page). */
 export const CONTACT = { phone: "", email: "" }
 
 export const DESTINATIONS = ["MAZURY", "BIESZCZADY", "BAŁTYK", "KARKONOSZE", "TATRY", "ROZTOCZE"]

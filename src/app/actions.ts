@@ -1,4 +1,4 @@
-import "server-only"
+"use server"
 
 import { getAvailability } from "@/lib/availability"
 import { inquirySchema } from "@/lib/inquiry-schema"
@@ -11,7 +11,7 @@ export type VerifyResult =
  * The Web3Forms access key, read at request time so it can be set or changed on the server without a rebuild.
  * NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY is still accepted so existing deployments keep working.
  */
-export function web3formsAccessKey(): string | undefined {
+function web3formsAccessKey(): string | undefined {
   return process.env.WEB3FORMS_ACCESS_KEY || process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY || undefined
 }
 
@@ -51,7 +51,7 @@ export async function verifyInquiry(values: unknown): Promise<VerifyResult> {
 }
 
 /** The contact form has no dates to check; it only needs the key. */
-export function verifyContact(): VerifyResult {
+export async function verifyContact(): Promise<VerifyResult> {
   const accessKey = web3formsAccessKey()
   if (!accessKey) {
     console.error("Contact message rejected: WEB3FORMS_ACCESS_KEY is not set")

@@ -2,6 +2,8 @@ services:
   web:
     build:
       context: .
+      args:
+        SERVER_ACTIONS_ALLOWED_ORIGINS: ${SERVER_ACTIONS_ALLOWED_ORIGINS:-}
     image: prototype-van-site:latest
     restart: unless-stopped
     ports:

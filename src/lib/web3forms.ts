@@ -1,34 +1,29 @@
 import type { Inquiry } from "@/lib/inquiry-schema"
 import { formatDay } from "@/lib/dates"
-import type { VerifyResult } from "@/lib/verify-inquiry"
+import { verifyContact, verifyInquiry, type VerifyResult } from "@/app/actions"
 
 // Web3Forms' free plan only accepts submissions from the browser (server-side calls get a 403 and need a paid
-// plan). So the server checks the request and hands back the access key, and the browser sends the email.
+// plan). So a Server Action checks the request and hands back the access key, and the browser sends the email.
 const ENDPOINT = "https://api.web3forms.com/submit"
 
 const OFFLINE = "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie."
 
-async function check(path: string, body: unknown): Promise<VerifyResult> {
+/**
+ * Runs a server check and turns a thrown action (network down, a page cached from an older deploy,
+ * a proxy rejecting the Origin) into a message instead of a silent failure.
+ */
+async function check(action: () => Promise<VerifyResult>): Promise<VerifyResult> {
   try {
-    const response = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      cache: "no-store",
-    })
-    const result = (await response.json().catch(() => null)) as VerifyResult | null
-    if (result && typeof result.ok === "boolean") return result
-    console.error(`${path} answered ${response.status} without a usable body`)
-    return { ok: false, message: "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę." }
+    return await action()
   } catch (error) {
-    console.error(`${path} failed`, error)
+    console.error("Server check failed", error)
     return { ok: false, message: OFFLINE }
   }
 }
 
-/** Server-side check of a booking request against a fresh read of the calendar. */
-export const checkInquiry = (values: unknown) => check("/api/inquiry", values)
-export const checkContact = () => check("/api/contact", {})
+/** Server-side check of a booking request against a fresh read of the calendar; returns the Web3Forms key. */
+export const checkInquiry = (values: unknown) => check(() => verifyInquiry(values))
+export const checkContact = () => check(() => verifyContact())
 
 async function submit(accessKey: string, payload: Record<string, unknown>, botcheck: boolean) {
   // The honeypot was ticked, so this is a bot: pretend it worked and send nothing.

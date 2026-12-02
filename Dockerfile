@@ -13,6 +13,9 @@ FROM base AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# Optional, see README: public hosts allowed to call Server Actions behind a proxy.
+ARG SERVER_ACTIONS_ALLOWED_ORIGINS=""
+ENV SERVER_ACTIONS_ALLOWED_ORIGINS=$SERVER_ACTIONS_ALLOWED_ORIGINS
 RUN pnpm build
 
 FROM node:22-slim AS run
