@@ -33,7 +33,7 @@ export function BareboneDesign({ booked, demo }: DesignProps) {
     <main className="d-barebone overflow-x-clip">
       <header className="px-(--gutter) pt-5">
         <nav aria-label="Główna" className="flex items-center justify-between gap-6 text-[18px]">
-          <a href="#" className="bb-display text-[22px] no-underline">Wendrovan</a>
+          <a href="#" className="bb-display text-[22px] no-underline">Wendrowan</a>
           <div className="flex gap-8 max-md:hidden">
             <a className="bb-link" href="#van">Van</a>
             <a className="bb-link" href="#cennik">Cennik</a>
@@ -46,7 +46,7 @@ export function BareboneDesign({ booked, demo }: DesignProps) {
           <span className="mask-line"><span>Wędruj vanem.</span></span>
         </h1>
         <p className="mb-8 mt-8 max-w-[30em] text-[24px] leading-snug max-md:text-[20px]">
-          Wendrovan to van z podnoszonym dachem do wynajęcia. Cztery miejsca do spania i wszystko, co potrzebne w drodze.
+          Wendrowan to van z podnoszonym dachem do wynajęcia. Cztery miejsca do spania i wszystko, co potrzebne w drodze.
         </p>
         <div className="flex flex-wrap items-center gap-8">
           <a href="#van" className="bb-btn">Zobacz vana</a>
@@ -58,7 +58,7 @@ export function BareboneDesign({ booked, demo }: DesignProps) {
       </header>
 
       <div className="mt-16 max-md:mt-8" aria-hidden="true">
-        <CurvedLoop marqueeText="Wędruj vanem ✦ Wendrovan ✦ " speed={2} curveAmount={220} fontSize={72} fontWeight={800} color="#2744f5" interactive />
+        <CurvedLoop marqueeText="Wędruj vanem ✦ Wendrowan ✦ " speed={2} curveAmount={220} fontSize={72} fontWeight={800} color="#2744f5" interactive />
       </div>
 
       <section id="van" className="mt-32 px-(--gutter) max-md:mt-20">
@@ -134,7 +134,7 @@ export function BareboneDesign({ booked, demo }: DesignProps) {
       </section>
 
       <footer className="mt-32 px-(--gutter) pb-10 text-[18px]">
-        <p className="bb-display m-0 text-[clamp(40px,8vw,120px)]">Wendrovan</p>
+        <p className="bb-display m-0 text-[clamp(40px,8vw,120px)]">Wendrowan</p>
         <p className="mb-0 mt-5">Oleśnica, Wrocław. [Dane firmy] · [Regulamin] · [Polityka prywatności] · Zdjęcia: Unsplash.</p>
       </footer>
     </main>

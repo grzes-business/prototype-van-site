@@ -53,4 +53,4 @@ plan refuses server-side submissions (HTTP 403), which is why the last hop happe
 
 Behind a reverse proxy that doesn't forward the public host in `x-forwarded-host`, Server Actions reject the request
 (Origin and Host differ). Fix the proxy, or list the public host in `SERVER_ACTIONS_ALLOWED_ORIGINS` (comma-separated,
-e.g. `wendrovan.pl,www.wendrovan.pl`); it's read at build time. Put a reverse proxy (Caddy, nginx) with HTTPS in front.
+e.g. `wendrowan.pl,www.wendrowan.pl`); it's read at build time. Put a reverse proxy (Caddy, nginx) with HTTPS in front.

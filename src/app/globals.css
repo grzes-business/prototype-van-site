@@ -127,7 +127,7 @@
     @apply font-sans;
   }
 }
-/* Wendrovan ticket */
+/* Wendrowan ticket */
 :root {
   --t-surface: #162a17; --t-fg: #eeefe8; --t-accent: #c6f19d; --t-accent-fg: #0f1f10;
   --t-input: #0f1f10; --t-border: #c8cfc2; --t-muted: #3f6b42; --t-paper: #eeefe8; --t-ink: #0f1f10;

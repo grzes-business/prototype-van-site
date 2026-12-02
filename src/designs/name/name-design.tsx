@@ -45,7 +45,7 @@ export function NameDesign({ booked, demo }: DesignProps) {
         <div ref={wordmark} className="mt-6 max-md:mt-10">
           <h1 className="m-0 nm-big nm-word whitespace-nowrap">
             <VariableProximity
-              label="Wendrovan"
+              label="Wendrowan"
               containerRef={wordmark}
               fromFontVariationSettings="'wght' 380, 'wdth' 100, 'opsz' 96"
               toFontVariationSettings="'wght' 800, 'wdth' 100, 'opsz' 96"
@@ -89,7 +89,7 @@ export function NameDesign({ booked, demo }: DesignProps) {
       </section>
 
       <div className="overflow-hidden py-8" aria-hidden="true">
-        <ScrollVelocity texts={["Wendrovan ✦ van na wyprawy ✦", "Oleśnica ✦ Wrocław ✦ cała Europa ✦"]} velocity={60} numCopies={6} className="nm-big whitespace-nowrap text-[clamp(56px,9vw,150px)] [text-transform:none]" />
+        <ScrollVelocity texts={["Wendrowan ✦ van na wyprawy ✦", "Oleśnica ✦ Wrocław ✦ cała Europa ✦"]} velocity={60} numCopies={6} className="nm-big whitespace-nowrap text-[clamp(56px,9vw,150px)] [text-transform:none]" />
       </div>
 
       <section id="cennik" className="nm-ink mt-28 px-(--gutter) py-28 max-md:mt-16 max-md:py-16">
@@ -133,7 +133,7 @@ export function NameDesign({ booked, demo }: DesignProps) {
       </section>
 
       <footer className="nm-ink overflow-hidden px-(--gutter) pb-8 pt-12">
-        <p className="nm-big nm-word m-0 whitespace-nowrap text-[#f4d51d]">Wendrovan</p>
+        <p className="nm-big nm-word m-0 whitespace-nowrap text-[#f4d51d]">Wendrowan</p>
         <p className="mb-0 mt-6 text-[18px]">Oleśnica i Wrocław. [Dane firmy] · [Regulamin] · Zdjęcia: Unsplash.</p>
       </footer>
     </main>

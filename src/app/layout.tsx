@@ -10,7 +10,7 @@ import { Toaster } from "@/components/ui/sonner"
 import "./globals.css"
 
 export const metadata: Metadata = {
-  title: "Wendrovan, van do wynajęcia. Cel wpisujesz sam",
+  title: "Wendrowan, van do wynajęcia. Cel wpisujesz sam",
   description: "Van z podnoszonym dachem do wynajęcia, z odbiorem w Oleśnicy lub we Wrocławiu. Sprawdź terminy i wyślij zapytanie.",
 }
 
