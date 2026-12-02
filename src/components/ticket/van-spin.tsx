@@ -17,6 +17,14 @@ import { PRICES } from "@/lib/pricing"
  * scrub; a normal web encode (a keyframe every few seconds) can't. If the section's background colour changes,
  * re-render the MP4 (public/van-video/van.webm is the transparent version, kept for that case).
  *
+ * Phones and tablets get a WebP frame sequence on a canvas instead (public/van-video/frames: every 3rd frame of the
+ * MP4 at 800×450, ~2.5 MB in total). Seeking a video is fast on desktop but uneven on phones: iOS Safari, Chrome and
+ * Firefox on Android all scrub it differently, often lagging well behind the finger. Drawing a decoded image is the
+ * same everywhere. The frames load coarse to fine (every 32nd first), so scrubbing works before they've all arrived.
+ * To regenerate them from the MP4:
+ *   ffmpeg -i van.mp4 -vf "select='not(mod(n\,3))',scale=800:450" -vsync vfr -c:v libwebp -quality 62 \
+ *     -compression_level 6 -start_number 0 frames/%03d.webp
+ *
  * The captions are aligned to the render's own timeline (frame numbers at 30 fps, see CHAPTERS).
  */
 
@@ -35,9 +43,29 @@ const STARTS = CHAPTERS.map((chapter) => chapter.from / FRAMES)
 
 const SRC = "/van-video/van.mp4"
 
+/** The canvas version for touch devices: frame i of the sequence is frame i × 3 of the film. */
+const SEQUENCE = { count: 319, width: 800, height: 450 }
+const frameSrc = (index: number) => `/van-video/frames/${String(index).padStart(3, "0")}.webp`
+
+/** Coarse to fine: the first and last frame, every 32nd, then every 16th, … then the rest, each frame once. */
+function loadOrder(count: number) {
+  const order = [0, count - 1]
+  const seen = new Set(order)
+  for (const stride of [32, 16, 8, 4, 2, 1]) {
+    for (let index = 0; index < count; index += stride) {
+      if (!seen.has(index)) {
+        seen.add(index)
+        order.push(index)
+      }
+    }
+  }
+  return order
+}
+
 export function VanSpin() {
   const sectionRef = useRef<HTMLElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
   const stepRef = useRef<HTMLSpanElement>(null)
   const barsRef = useRef<HTMLDivElement>(null)
   const capsRef = useRef<HTMLUListElement>(null)
@@ -45,9 +73,17 @@ export function VanSpin() {
   useEffect(() => {
     const section = sectionRef.current
     const video = videoRef.current
-    if (!section || !video) return
+    const canvas = canvasRef.current
+    if (!section || !video || !canvas) return
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const useFrames = window.matchMedia("(pointer: coarse), (max-width: 767px)").matches
+    video.hidden = useFrames
+    canvas.hidden = !useFrames
+    const context = useFrames ? canvas.getContext("2d") : null
+    const images: (HTMLImageElement | null)[] = new Array(SEQUENCE.count).fill(null)
+    let shown = -1
+    let stopped = false
     const captions = Array.from(capsRef.current?.children ?? []) as HTMLElement[]
     const bars = Array.from(barsRef.current?.querySelectorAll<HTMLElement>("[data-fill]") ?? [])
 
@@ -83,6 +119,44 @@ export function VanSpin() {
       })
     }
 
+    function nearestLoaded(index: number) {
+      for (let distance = 0; distance < SEQUENCE.count; distance++) {
+        if (images[index - distance]) return index - distance
+        if (images[index + distance]) return index + distance
+      }
+      return -1
+    }
+
+    function drawFrame(p: number) {
+      const index = nearestLoaded(Math.round(p * (SEQUENCE.count - 1)))
+      if (index < 0 || index === shown || !context) return
+      context.drawImage(images[index]!, 0, 0, SEQUENCE.width, SEQUENCE.height)
+      shown = index
+    }
+
+    // six requests at a time, coarse to fine; a frame that lands nearer the scroll position than the one on screen
+    // is drawn straight away
+    function loadFrames() {
+      const queue = loadOrder(SEQUENCE.count)
+      const next = () => {
+        const index = queue.shift()
+        if (index === undefined || stopped) return
+        const image = new Image()
+        image.decoding = "async"
+        image.src = frameSrc(index)
+        image.decode().then(() => {
+          if (stopped) return
+          images[index] = image
+          const want = Math.round(Math.max(current, 0) * (SEQUENCE.count - 1))
+          if (shown < 0 || Math.abs(index - want) < Math.abs(shown - want)) {
+            shown = -1
+            drawFrame(Math.max(current, 0))
+          }
+        }, () => {}).finally(next)
+      }
+      for (let i = 0; i < 6; i++) next()
+    }
+
     function tick(time: number) {
       raf = 0
       const dt = last ? Math.min(time - last, 64) : 16
@@ -92,6 +166,17 @@ export function VanSpin() {
       // exponential easing toward the scroll position; time constant ≈ 90 ms
       current = reduce ? target : current + (target - current) * (1 - Math.exp(-dt / 90))
       if (Math.abs(target - current) < 0.0002) current = target
+
+      if (useFrames) {
+        if (current !== drawn) {
+          drawFrame(current)
+          paintUi(current)
+          drawn = current
+        }
+        if (visible && current !== target) raf = requestAnimationFrame(tick)
+        else last = 0
+        return
+      }
 
       if (current !== drawn) {
         const duration = video!.duration
@@ -121,6 +206,7 @@ export function VanSpin() {
     const near = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
       near.disconnect()
+      if (useFrames) return loadFrames()
       video.src = SRC
       video.load()
     }, { rootMargin: "250% 0px" })
@@ -152,6 +238,7 @@ export function VanSpin() {
     window.addEventListener("resize", wake)
 
     return () => {
+      stopped = true
       cancelAnimationFrame(raf)
       onScreen.disconnect()
       near.disconnect()
@@ -165,7 +252,7 @@ export function VanSpin() {
   }, [])
 
   return (
-    <section ref={sectionRef} aria-label="Van z każdej strony" className="section relative h-[1500vh] max-md:h-[1100vh]">
+    <section ref={sectionRef} aria-label="Van z każdej strony" className="section relative h-[1100vh] max-md:h-[600vh]">
       <div className="sticky top-0 isolate flex h-svh flex-col px-(--gutter) pt-[clamp(20px,5svh,56px)] pb-[clamp(16px,4svh,40px)] max-md:pb-[84px]">
         <div className="flex items-end justify-between gap-6">
           <h2 className="display section-title">
@@ -188,6 +275,15 @@ export function VanSpin() {
           disablePictureInPicture
           aria-label="Biały van z podnoszonym dachem: obrót, otwarcie dachu, bagażnik na rowery, markiza i przedsionek"
           role="img"
+          className="van-film absolute left-1/2 top-1/2 -z-10 aspect-video w-[min(100%,calc(100svh*16/9))] -translate-x-1/2 -translate-y-1/2"
+        />
+        <canvas
+          ref={canvasRef}
+          hidden
+          width={SEQUENCE.width}
+          height={SEQUENCE.height}
+          role="img"
+          aria-label="Biały van z podnoszonym dachem: obrót, otwarcie dachu, bagażnik na rowery, markiza i przedsionek"
           className="van-film absolute left-1/2 top-1/2 -z-10 aspect-video w-[min(100%,calc(100svh*16/9))] -translate-x-1/2 -translate-y-1/2"
         />
         <div className="min-h-0 flex-1" />
