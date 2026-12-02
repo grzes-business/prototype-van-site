@@ -26,7 +26,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
   return (
     <main className="min-h-svh bg-forest px-(--gutter) py-6 text-paper">
       <nav aria-label="Główna" className="flex items-center justify-between py-2">
-        <Link href="/" className="display text-[28px] leading-none">Wendrovan</Link>
+        <Link href="/" className="display text-[28px] leading-none">Wendrowan</Link>
         <Link href="/#terminy" className="text-[18px] font-semibold text-lime">Terminy</Link>
       </nav>
       <article className="legal mx-auto mt-8 max-w-[46rem] bg-paper p-10 text-ink max-md:p-5">
