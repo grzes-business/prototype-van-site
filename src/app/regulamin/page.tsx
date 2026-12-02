@@ -6,8 +6,8 @@ import { BOOKING_RULES } from "@/lib/booking-rules"
 import { PRICES, zl } from "@/lib/pricing"
 
 export const metadata: Metadata = {
-  title: "Regulamin | Wendrowan",
-  description: "Zasady korzystania ze strony Wendrowan, wysyłania zapytań i wynajmu vana.",
+  title: "Regulamin | Wendrovan",
+  description: "Zasady korzystania ze strony Wendrovan, wysyłania zapytań i wynajmu vana.",
 }
 
 export default function Terms() {
@@ -16,7 +16,7 @@ export default function Terms() {
       <h2>§ 1. Postanowienia ogólne</h2>
       <ol>
         <li>
-          Regulamin określa zasady korzystania ze strony internetowej Wendrowan, wysyłania przez nią zapytań o wynajem
+          Regulamin określa zasady korzystania ze strony internetowej Wendrovan, wysyłania przez nią zapytań o wynajem
           oraz podstawowe zasady wynajmu vana.
         </li>
         <li>

@@ -3,8 +3,8 @@ import type { Metadata } from "next"
 import { Company, LegalPage, Todo } from "@/components/legal/legal-page"
 
 export const metadata: Metadata = {
-  title: "Polityka prywatności | Wendrowan",
-  description: "Jak Wendrowan przetwarza dane osobowe z formularzy zapytania i kontaktu.",
+  title: "Polityka prywatności | Wendrovan",
+  description: "Jak Wendrovan przetwarza dane osobowe z formularzy zapytania i kontaktu.",
 }
 
 export default function Privacy() {
