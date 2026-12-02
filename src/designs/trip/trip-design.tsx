@@ -66,7 +66,7 @@ export function TripDesign({ booked, demo }: DesignProps) {
     <main className="d-trip overflow-x-clip">
       <header className="tz-dawn px-(--gutter) pb-24 pt-5 max-md:pb-16">
         <nav aria-label="Główna" className="flex items-center justify-between gap-6">
-          <a href="#" className="tz-display text-[34px] no-underline">Wendrowan</a>
+          <a href="#" className="tz-display text-[34px] no-underline">Wendrovan</a>
           <div className="flex gap-8 text-[18px] max-md:hidden">
             <a className="tz-link" href="#van">Van</a>
             <a className="tz-link" href="#cennik">Cennik</a>
@@ -79,7 +79,7 @@ export function TripDesign({ booked, demo }: DesignProps) {
           <div>
             <div ref={headline}>
               <h1 className="tz-display text-[clamp(46px,8.3vw,128px)] whitespace-nowrap">
-                {["Wendrowan,", "van na wyprawy."].map((line) => (
+                {["Wendrovan,", "van na wyprawy."].map((line) => (
                   <span key={line} className="mask-line">
                     <span>
                       <VariableProximity
@@ -184,8 +184,8 @@ export function TripDesign({ booked, demo }: DesignProps) {
       </section>
 
       <footer className="tz-night px-(--gutter) pb-28 pt-10 text-[18px]">
-        <p className="tz-display m-0 text-[clamp(56px,12vw,200px)]">Wendrowan</p>
-        <p className="mb-0 mt-6">Wendrowan, Oleśnica i Wrocław. [Dane firmy] · [Regulamin] · Zdjęcia: Unsplash.</p>
+        <p className="tz-display m-0 text-[clamp(56px,12vw,200px)]">Wendrovan</p>
+        <p className="mb-0 mt-6">Wendrovan, Oleśnica i Wrocław. [Dane firmy] · [Regulamin] · Zdjęcia: Unsplash.</p>
       </footer>
 
       <div ref={clock} className="tz-clock" data-phase="dawn" aria-hidden="true" data-ui>

@@ -34,7 +34,7 @@ async function submit(accessKey: string, payload: Record<string, unknown>, botch
     response = await fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ access_key: accessKey, from_name: "Wendrowan", ...payload }),
+      body: JSON.stringify({ access_key: accessKey, from_name: "Wendrovan", ...payload }),
     })
   } catch (error) {
     console.error("Web3Forms request failed", error)

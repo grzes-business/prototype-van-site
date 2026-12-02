@@ -194,7 +194,7 @@ export function BookingTool({ booked, summary = "ticket" }: { booked: DayRange[]
         <div className="ticket-v">
           <div className="p-6">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="display text-[44px] leading-none">Wendrowan</span>
+              <span className="display text-[44px] leading-none">Wendrovan</span>
               <span className="text-[16px]">bilet na vana</span>
             </div>
             <dl className="mb-0 mt-4 grid gap-1 text-[18px]">
