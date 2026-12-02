@@ -23,7 +23,7 @@ export function Hero() {
           className="hero-drift object-cover object-[50%_100%] brightness-[.72]"
         />
         <nav aria-label="Główna" className="relative z-10 flex items-center justify-between px-(--gutter) py-5 text-paper">
-          <a href="#top" className="display text-[28px] leading-none">Wendrowan</a>
+          <a href="#top" className="display text-[28px] leading-none">Wendrovan</a>
           <div className="flex gap-7 text-[18px] max-md:hidden">
             <a href="#van">Van</a>
             <a href="#cennik">Cennik</a>
@@ -81,7 +81,7 @@ export function Hero() {
               <a href="#van" className="btn btn-ink">Zobacz vana</a>
             </div>
             <p className="m-0 max-w-[46em] text-[18px] leading-snug">
-              Wendrowan to van z podnoszonym dachem do wynajęcia. Jeden van, cztery miejsca do spania
+              Wendrovan to van z podnoszonym dachem do wynajęcia. Jeden van, cztery miejsca do spania
               i trasa, którą wybierasz sam.
             </p>
           </div>

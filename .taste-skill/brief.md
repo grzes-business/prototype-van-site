@@ -1,4 +1,4 @@
-# Wendrowan: brief, inventory, argument, idea (design-taste-frontend steps 1, 2, 4)
+# Wendrovan: brief, inventory, argument, idea (design-taste-frontend steps 1, 2, 4)
 
 Direction: page-is-the-object (seed 1675685273). Palette: Forest and lime. Type redraw: Big Shoulders Display / Hanken Grotesk, self-hosted (Switzer is not on npm).
 

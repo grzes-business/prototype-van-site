@@ -102,7 +102,7 @@ export function SplitDesign({ booked, demo }: DesignProps) {
     <main className="d-split overflow-x-clip">
       <header className="px-(--gutter) pt-5">
         <nav aria-label="Główna" className="flex items-center justify-between gap-6">
-          <a href="#" className="sp-display text-[28px] no-underline">Wendrowan</a>
+          <a href="#" className="sp-display text-[28px] no-underline">Wendrovan</a>
           <div className="flex gap-8 text-[18px] max-md:hidden">
             <a className="sp-link" href="#van">Van</a>
             <a className="sp-link" href="#cennik">Cennik</a>
@@ -199,8 +199,8 @@ export function SplitDesign({ booked, demo }: DesignProps) {
       </section>
 
       <footer className="sp-dark px-(--gutter) py-12 text-[18px]">
-        <p className="sp-display m-0 text-[clamp(44px,8vw,120px)]">Wendrowan</p>
-        <p className="mb-0 mt-5">Wendrowan, Oleśnica i Wrocław. [Dane firmy] · [Regulamin] · Zdjęcia: Unsplash.</p>
+        <p className="sp-display m-0 text-[clamp(44px,8vw,120px)]">Wendrovan</p>
+        <p className="mb-0 mt-5">Wendrovan, Oleśnica i Wrocław. [Dane firmy] · [Regulamin] · Zdjęcia: Unsplash.</p>
       </footer>
     </main>
   )
