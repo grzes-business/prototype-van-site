@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react"
 import { toast } from "sonner"
 
 import { FAQ } from "@/lib/content"
-import { sendContactEmail } from "@/lib/web3forms"
+import { checkContact, sendContactEmail } from "@/lib/web3forms"
 
 /** Questions and answers, set as running text so the answer sits beside the question. */
 export function Faq({ className = "" }: { className?: string }) {
@@ -29,7 +29,10 @@ export function ContactForm({ buttonClass = "btn btn-accent" }: { buttonClass?: 
     const data = new FormData(event.currentTarget)
     setBusy(true)
     try {
+      const check = await checkContact()
+      if (!check.ok) throw new Error(check.message)
       await sendContactEmail(
+        check.accessKey,
         { name: String(data.get("name")), email: String(data.get("email")), message: String(data.get("message")) },
         data.has("botcheck")
       )

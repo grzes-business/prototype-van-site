@@ -9,7 +9,6 @@ import type { DateRange as PickerRange } from "react-day-picker"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
-import { verifyInquiry } from "@/app/actions"
 import { NumberTicker } from "@/components/magicui/number-ticker"
 import { useTicket } from "@/components/ticket/ticket-context"
 import { Calendar } from "@/components/ui/calendar"
@@ -17,7 +16,7 @@ import { BOOKING_RULES, blockedRanges, lastBookableDay, today } from "@/lib/book
 import { formatDay, isoDateFromLocal, localDateFromIso, type DayRange } from "@/lib/dates"
 import { inquirySchema, type Inquiry, type InquiryInput } from "@/lib/inquiry-schema"
 import { PRICES, zl } from "@/lib/pricing"
-import { sendInquiryEmail } from "@/lib/web3forms"
+import { checkInquiry, sendInquiryEmail } from "@/lib/web3forms"
 
 const EMPTY: InquiryInput = { start: "", end: "", name: "", email: "", phone: "", people: "2", pets: false, message: "" }
 
@@ -75,30 +74,36 @@ export function BookingTool({ booked, summary = "ticket" }: { booked: DayRange[]
 
   async function onSubmit(values: Inquiry, event?: BaseSyntheticEvent) {
     const payload = { ...values, destination }
-    const check = await verifyInquiry(payload)
+    const check = await checkInquiry(payload)
     if (!check.ok) {
       for (const [field, message] of Object.entries(check.fieldErrors ?? {})) {
         form.setError(field as keyof InquiryInput, { message })
       }
       toast.error(check.message)
-      router.refresh()
+      // Dates may have been booked since the page loaded; show the latest calendar.
+      if (check.fieldErrors) router.refresh()
       return
     }
     try {
       const botcheck = new FormData(event?.target as HTMLFormElement).has("botcheck")
       const picked = [extras.tent && "przedsionek", extras.racks && "bagażniki"].filter(Boolean).join(", ")
-      await sendInquiryEmail(payload, botcheck, { extras: picked, estimate: estimate ? zl(estimate.total) : "" })
+      await sendInquiryEmail(check.accessKey, payload, botcheck, { extras: picked, estimate: estimate ? zl(estimate.total) : "" })
       setSent(true)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Nie udało się wysłać wiadomości.")
     }
   }
 
+  // A blocked submit used to look like nothing happened: the date error sits under the calendar, often off-screen.
+  function onInvalid() {
+    toast.error("Uzupełnij zaznaczone pola.")
+  }
+
   const dateError = errors.start?.message ?? errors.end?.message
   const when = start ? `${formatDay(start)} → ${end ? formatDay(end) : "wybierz zwrot"}` : "wybierz w kalendarzu"
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-start gap-3 max-lg:grid-cols-1">
+    <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} noValidate className="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-start gap-3 max-lg:grid-cols-1">
       <div className="min-w-0 tool-surface p-6 max-md:p-3">
         <Calendar
           mode="range"
@@ -189,7 +194,7 @@ export function BookingTool({ booked, summary = "ticket" }: { booked: DayRange[]
         <div className="ticket-v">
           <div className="p-6">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="display text-[44px] leading-none">Wendrowan</span>
+              <span className="display text-[44px] leading-none">Wendrovan</span>
               <span className="text-[16px]">bilet na vana</span>
             </div>
             <dl className="mb-0 mt-4 grid gap-1 text-[18px]">

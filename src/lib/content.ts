@@ -1,3 +1,6 @@
+/** Shown in the contact section. An empty value is left out (no placeholder on the page). */
+export const CONTACT = { phone: "", email: "" }
+
 export const DESTINATIONS = ["MAZURY", "BIESZCZADY", "BAŁTYK", "KARKONOSZE", "TATRY", "ROZTOCZE"]
 
 export const VAN_ROWS = [
@@ -18,13 +21,13 @@ export const FAQ = [
   ["Co dzieje się po wysłaniu?", "Właściciel odpisuje mailem lub dzwoni. Po potwierdzeniu oznacza termin jako zajęty."],
   ["Skąd odbieram vana?", "Z Oleśnicy lub Wrocławia."],
   ["Ile wynosi kaucja?", "4000 zł."],
-  ["Jaki jest minimalny wynajem?", "[do potwierdzenia, na razie 2 doby]"],
-  ["O której odbiór i zwrot?", "[do potwierdzenia]"],
-  ["Czy mogę wyjechać za granicę?", "[do potwierdzenia]"],
-  ["Czy mogę zabrać psa?", "[do potwierdzenia]"],
-  ["Czy mogę palić w vanie?", "[do potwierdzenia]"],
-  ["Czy van nadaje się na festiwal?", "[do potwierdzenia]"],
-  ["Czy są garnki i naczynia?", "[do potwierdzenia]"],
+  ["Jaki jest minimalny wynajem?", "Na razie 2 doby."],
+  ["O której odbiór i zwrot?", "Godziny odbioru i zwrotu ustalamy indywidualnie."],
+  ["Czy mogę wyjechać za granicę?", "Tak."],
+  ["Czy mogę zabrać psa?", "Tak. Zaznacz to w formularzu zapytania."],
+  ["Czy mogę palić w vanie?", "Nie. Palenie jest zabronione w vanie i w przedsionku."],
+  ["Czy van nadaje się na festiwal?", "Tak, właśnie do tego został stworzony."],
+  ["Czy są garnki i naczynia?", "Tak, podstawowy zestaw dla 4 osób."],
 ] as const
 
 /** Real reviews only, used with the renter's permission. The section stays hidden while this is empty. */

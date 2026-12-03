@@ -6,7 +6,7 @@ import { TicketProvider } from "@/components/ticket/ticket-context"
 import { DESIGNS } from "@/designs/list"
 import type { DesignProps } from "@/designs/registry"
 
-const KEY = "wendrowan-design"
+const KEY = "wendrovan-design"
 
 /** One page, several designs. The picker in the corner swaps them; dates, extras and destination survive the swap. */
 export function DesignRoot(props: DesignProps) {
