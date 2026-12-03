@@ -115,7 +115,7 @@ export function VanSpin() {
       bars.forEach((bar, i) => {
         const end = i + 1 < STARTS.length ? STARTS[i + 1] : 1
         const fill = Math.min(1, Math.max(0, (p - STARTS[i]) / (end - STARTS[i])))
-        bar.style.transform = `scaleX(${fill})`
+        bar.style.setProperty("--fill", String(fill))
       })
     }
 
@@ -302,11 +302,16 @@ export function VanSpin() {
           </ul>
           <p className="m-0 shrink-0 text-[16px] opacity-80 max-md:hidden">Przewijaj, żeby zobaczyć dalej</p>
         </div>
-        <div ref={barsRef} className="mt-4 flex gap-1.5" aria-hidden="true">
+        {/* progress: a row under the captions on desktop, a column down the right edge on phones, where it follows the scroll */}
+        <div
+          ref={barsRef}
+          className="mt-4 flex gap-1.5 max-md:absolute max-md:top-[30%] max-md:right-(--gutter) max-md:bottom-[30%] max-md:mt-0 max-md:w-[6px] max-md:flex-col"
+          aria-hidden="true"
+        >
           {CHAPTERS.map((chapter) => (
-            <div key={chapter.label} className="min-w-0 flex-1">
-              <div className="h-[6px] bg-moss">
-                <div data-fill className="h-full origin-left bg-lime" style={{ transform: "scaleX(0)" }} />
+            <div key={chapter.label} className="min-h-0 min-w-0 flex-1">
+              <div className="h-[6px] bg-moss max-md:h-full max-md:bg-paper/20">
+                <div data-fill className="h-full origin-left [transform:scaleX(var(--fill,0))] bg-lime max-md:origin-top max-md:[transform:scaleY(var(--fill,0))]" />
               </div>
               <span className="mt-1.5 block truncate text-[13px] uppercase tracking-wide opacity-70 max-md:hidden">{chapter.label}</span>
             </div>
