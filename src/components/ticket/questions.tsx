@@ -1,6 +1,7 @@
 "use client"
 
 import Image from "next/image"
+import Link from "next/link"
 import { useState, type FormEvent } from "react"
 import { toast } from "sonner"
 
@@ -58,6 +59,9 @@ export function Questions() {
               <label className="form-field on-paper"><span>Wiadomość</span><textarea name="message" rows={3} required /></label>
               <input type="checkbox" name="botcheck" tabIndex={-1} autoComplete="off" className="hidden" />
               <button type="submit" disabled={busy} className="btn btn-ink">{busy ? "Wysyłam…" : "Wyślij wiadomość"}</button>
+              <p className="m-0 text-[14px] leading-snug">
+                Dane z formularza wykorzystamy, żeby odpowiedzieć. Więcej w <Link href="/polityka-prywatnosci" className="underline">polityce prywatności</Link>.
+              </p>
             </form>
           )}
         </div>
