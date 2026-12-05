@@ -13,6 +13,3 @@ export const COMPANY = {
   email: "",
   phone: "",
 }
-
-/** Date the current versions of the legal pages take effect, shown at their top. */
-export const LEGAL_EFFECTIVE = "[data wejścia w życie]"
