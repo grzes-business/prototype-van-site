@@ -7,10 +7,10 @@ export function Footer() {
           <p className="m-0">[Dane firmy]<br />[Regulamin] · [Polityka prywatności]</p>
           <nav aria-label="Stopka" className="flex flex-col"><a href="#van">Van</a><a href="#cennik">Cennik</a><a href="#terminy">Terminy</a></nav>
         </div>
-        <svg viewBox="0 0 1000 200" role="img" aria-label="Wendrowan" className="mt-10 block w-full overflow-visible">
-          <text x="0" y="178" textLength="1000" lengthAdjust="spacingAndGlyphs" fontSize="236" fontWeight="800" fill="currentColor" style={{ fontFamily: "var(--font-display)" }}>WENDROWAN</text>
+        <svg viewBox="0 0 1000 200" role="img" aria-label="Wendrovan" className="mt-10 block w-full overflow-visible">
+          <text x="0" y="178" textLength="1000" lengthAdjust="spacingAndGlyphs" fontSize="236" fontWeight="800" fill="currentColor" style={{ fontFamily: "var(--font-display)" }}>WENDROVAN</text>
         </svg>
-        <p className="mb-0 mt-4 text-[16px]">© 2026 Wendrowan. Oleśnica i Wrocław. Zdjęcia: Unsplash.</p>
+        <p className="mb-0 mt-4 text-[16px]">© 2026 Wendrovan. Oleśnica i Wrocław. Zdjęcia: Unsplash.</p>
       </div>
     </footer>
   )
