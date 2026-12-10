@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState, type BaseSyntheticEvent } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { pl } from "date-fns/locale"
@@ -186,6 +187,7 @@ export function BookingTool({ booked, summary = "ticket" }: { booked: DayRange[]
               <button type="submit" disabled={isSubmitting} className="btn btn-ink w-full">
                 {isSubmitting ? "Sprawdzam termin…" : "Wyślij zapytanie"}
               </button>
+              <FormNote />
             </div>
           )}
         </aside>
@@ -251,6 +253,7 @@ export function BookingTool({ booked, summary = "ticket" }: { booked: DayRange[]
                 <button type="submit" disabled={isSubmitting} className="btn btn-ink w-full">
                   {isSubmitting ? "Sprawdzam termin…" : "Wyślij zapytanie"}
                 </button>
+                <FormNote />
               </motion.div>
             )}
           </AnimatePresence>
@@ -277,5 +280,15 @@ function Text({ label, error, ...props }: { label: string; error?: string } & Re
       <input aria-invalid={Boolean(error)} {...props} />
       {error ? <em>{error}</em> : null}
     </label>
+  )
+}
+
+/** The privacy notice the GDPR wants at the point of collection. */
+export function FormNote() {
+  return (
+    <p className="mb-0 mt-3 text-[14px] leading-snug">
+      Wysyłając zapytanie, akceptujesz <Link href="/regulamin" className="underline">regulamin</Link>. Dane z formularza
+      wykorzystamy, żeby odpowiedzieć. Więcej w <Link href="/polityka-prywatnosci" className="underline">polityce prywatności</Link>.
+    </p>
   )
 }
