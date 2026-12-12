@@ -22,21 +22,20 @@ export function createVideoRenderer(video: HTMLVideoElement, status: FrameStatus
   let callbackId = 0
   let stopped = false
   let priming = false
-  let drawn = -1
+  let wanted = -1
+  let seek: { frame: number; time: number; frameDuration: number; probe: boolean } | undefined
+  let waiting = false
   let presentedTime = -Infinity
   let retry = false
   let retryTimer: ReturnType<typeof setTimeout> | undefined
-  let pending: { time: number; frameTime: number; frameDuration: number; seeked: boolean } | null = null
 
   function confirmFrame() {
-    if (!pending || !pending.seeked || video.seeking || video.readyState < video.HAVE_CURRENT_DATA) return
+    if (!waiting || !seek || video.seeking || video.readyState < video.HAVE_CURRENT_DATA) return
+    if (seek.probe && seek.frame !== wanted) return
+    if (Math.abs(video.currentTime - seek.time) >= seek.frameDuration * 0.5) return
+    if (hasFrameCallback && Math.abs(presentedTime - seek.frame * seek.frameDuration) >= seek.frameDuration * 0.75) return
 
-    const matches = hasFrameCallback
-      ? Math.abs(presentedTime - pending.frameTime) < pending.frameDuration * 0.75
-      : Math.abs(video.currentTime - pending.time) < pending.frameDuration * 0.5
-    if (!matches) return
-
-    pending = null
+    waiting = false
     retry = false
     clearTimeout(retryTimer)
     status.ready()
@@ -48,23 +47,6 @@ export function createVideoRenderer(video: HTMLVideoElement, status: FrameStatus
     presentedTime = mediaTime
     confirmFrame()
     callbackId = video.requestVideoFrameCallback(onFrame)
-  }
-
-  function retryIfNeeded() {
-    if (!pending) return
-    clearTimeout(retryTimer)
-    // A settled seek can miss one presentation. Try again without extending the watchdog deadline.
-    retryTimer = setTimeout(() => {
-      retry = true
-      wake()
-    }, PRESENTATION_GRACE)
-  }
-
-  function onSeeked() {
-    if (pending) pending.seeked = true
-    confirmFrame()
-    retryIfNeeded()
-    wake()
   }
 
   function onData() {
@@ -89,7 +71,7 @@ export function createVideoRenderer(video: HTMLVideoElement, status: FrameStatus
   video.addEventListener("loadedmetadata", prime, { once: true })
   video.addEventListener("loadeddata", onData)
   video.addEventListener("canplay", onData)
-  video.addEventListener("seeked", onSeeked)
+  video.addEventListener("seeked", onData)
   video.addEventListener("error", status.fail)
 
   return {
@@ -100,11 +82,12 @@ export function createVideoRenderer(video: HTMLVideoElement, status: FrameStatus
       video.load()
     },
     draw(progress: number) {
-      // Let the seek settle and its frame reach the compositor before requesting another one.
-      if (priming || video.seeking || !Number.isFinite(video.duration) || video.duration <= 0) return
-      if (pending && (!pending.seeked || !retry)) return
-      const frame = Math.round(progress * (FILM_FRAMES - 1))
-      if (frame === drawn && !pending) return
+      wanted = Math.round(progress * (FILM_FRAMES - 1))
+      // A newer target can replace a settled seek even if it never presented offscreen.
+      if (stopped || priming || video.seeking || !Number.isFinite(video.duration) || video.duration <= 0) return
+      confirmFrame()
+      const sameFrame = seek?.frame === wanted
+      if (sameFrame && (!waiting || !retry)) return
 
       clearTimeout(retryTimer)
       if (retry && hasFrameCallback) {
@@ -113,17 +96,17 @@ export function createVideoRenderer(video: HTMLVideoElement, status: FrameStatus
       }
       retry = false
       const frameDuration = video.duration / FILM_FRAMES
-      // An unchanged seek may not submit a new frame. Retry one frame away when the target is still the same.
-      const seekFrame = frame === drawn && pending?.frameTime === frame * frameDuration
-        ? (frame === 0 ? 1 : frame - 1)
-        : frame
-      drawn = frame
-      const frameTime = seekFrame * frameDuration
-      const time = frameTime + frameDuration / 2
-      const needsSeek = Math.abs(video.currentTime - time) > 1e-4
-      pending = { time, frameTime, frameDuration, seeked: !needsSeek }
+      // Seeking within the same frame can skip a presentation. Visit a neighbor, then seek back to the target.
+      const frame = sameFrame ? (wanted === 0 ? 1 : wanted - 1) : wanted
+      const time = (frame + 0.5) * frameDuration
+      seek = { frame, time, frameDuration, probe: sameFrame }
+      waiting = true
       status.expect()
-      if (needsSeek) {
+      retryTimer = setTimeout(() => {
+        retry = true
+        wake()
+      }, PRESENTATION_GRACE)
+      if (Math.abs(video.currentTime - time) > 1e-4) {
         try {
           video.currentTime = time
         } catch {
@@ -131,7 +114,6 @@ export function createVideoRenderer(video: HTMLVideoElement, status: FrameStatus
         }
       } else {
         confirmFrame()
-        retryIfNeeded()
       }
     },
     destroy() {
@@ -140,7 +122,7 @@ export function createVideoRenderer(video: HTMLVideoElement, status: FrameStatus
       video.removeEventListener("loadedmetadata", prime)
       video.removeEventListener("loadeddata", onData)
       video.removeEventListener("canplay", onData)
-      video.removeEventListener("seeked", onSeeked)
+      video.removeEventListener("seeked", onData)
       video.removeEventListener("error", status.fail)
       if (hasFrameCallback) video.cancelVideoFrameCallback(callbackId)
       video.pause()

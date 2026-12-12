@@ -1,19 +1,19 @@
-const assert = require("node:assert/strict")
-const { readFileSync } = require("node:fs")
-const { registerHooks } = require("node:module")
-const { test } = require("node:test")
-const { transpileModule, ModuleKind } = require("typescript")
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { registerHooks } from "node:module"
+import { test } from "node:test"
+import { transpileModule, ModuleKind } from "typescript"
 
 const typescript = registerHooks({
   load(url, context, nextLoad) {
     if (!url.endsWith(".ts")) return nextLoad(url, context)
     const source = readFileSync(new URL(url), "utf8")
-    const { outputText } = transpileModule(source, { compilerOptions: { module: ModuleKind.CommonJS } })
-    return { format: "commonjs", source: outputText, shortCircuit: true }
+    const { outputText } = transpileModule(source, { compilerOptions: { module: ModuleKind.ESNext } })
+    return { format: "module", source: outputText, shortCircuit: true }
   },
 })
-const { trackScrollProgress } = require("../src/components/ticket/van-film/scroll-progress.ts")
-const { createVideoRenderer, FILM_FRAMES } = require("../src/components/ticket/van-film/video-renderer.ts")
+const { trackScrollProgress } = await import("../src/components/ticket/van-film/scroll-progress.ts")
+const { createVideoRenderer, FILM_FRAMES } = await import("../src/components/ticket/van-film/video-renderer.ts")
 typescript.deregister()
 
 function setupVideo(t) {
@@ -114,18 +114,21 @@ test("scroll re-entry reports current geometry with a delayed observer exit", t 
     requestAnimationFrame(callback) { nextFrame = callback; return 1 },
     cancelAnimationFrame() { nextFrame = undefined },
   }
-  for (const [key, value] of Object.entries(browser)) {
+  const globals = Object.entries(browser).map(([key, value]) => {
     const original = Object.getOwnPropertyDescriptor(globalThis, key)
     Object.defineProperty(globalThis, key, { configurable: true, value })
-    t.after(() => {
-      if (original) Object.defineProperty(globalThis, key, original)
-      else Reflect.deleteProperty(globalThis, key)
-    })
-  }
+    return [key, original]
+  })
   const scroll = trackScrollProgress({
     getBoundingClientRect: () => ({ top, bottom: top + 9000, height: 9000 }),
   }, progress => reports.push(progress))
-  t.after(() => scroll.destroy())
+  t.after(() => {
+    scroll.destroy()
+    for (const [key, original] of globals) {
+      if (original) Object.defineProperty(globalThis, key, original)
+      else Reflect.deleteProperty(globalThis, key)
+    }
+  })
   const paint = () => {
     const frame = nextFrame
     nextFrame = undefined
