@@ -42,11 +42,22 @@ function setupVideo(t) {
       video.seeking = true
     },
   })
+  const document = Object.assign(new EventTarget(), { hidden: false })
+  const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document")
+  Object.defineProperty(globalThis, "document", { configurable: true, value: document })
   const renderer = createVideoRenderer(video, status, wake)
   renderer.load()
-  t.after(() => renderer.destroy())
+  t.after(() => {
+    renderer.destroy()
+    if (originalDocument) Object.defineProperty(globalThis, "document", originalDocument)
+    else Reflect.deleteProperty(globalThis, "document")
+  })
   return {
     ...renderer, status, seeks, wake,
+    setHidden(hidden) {
+      document.hidden = hidden
+      document.dispatchEvent(new Event("visibilitychange"))
+    },
     settle() { video.seeking = false },
     seeked() { video.dispatchEvent(new Event("seeked")) },
     present(frame) { callback(0, { mediaTime: frame / 30 }) },
@@ -94,6 +105,26 @@ for (const endpoint of [0, 1]) {
     assert.equal(video.status.ready.mock.callCount(), 1)
   })
 }
+
+test("returning to the tab replaces a stalled seek and confirms the current scroll frame", t => {
+  const video = setupVideo(t)
+  video.draw(0.5)
+  video.setHidden(true)
+  t.mock.timers.tick(180)
+  video.draw(0.75)
+  assert.deepEqual(video.seeks, [477])
+
+  const wakesBeforeReturn = video.wake.mock.callCount()
+  video.setHidden(false)
+  assert.equal(video.wake.mock.callCount(), wakesBeforeReturn + 1)
+  video.draw(0.75)
+  assert.deepEqual(video.seeks, [477, 716])
+  video.settle()
+  video.present(477)
+  assert.equal(video.status.ready.mock.callCount(), 0)
+  video.present(716)
+  assert.equal(video.status.ready.mock.callCount(), 1)
+})
 
 test("scroll re-entry reports current geometry with a delayed observer exit", t => {
   let top = 0
