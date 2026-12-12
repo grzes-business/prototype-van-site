@@ -27,10 +27,11 @@ export function createVideoRenderer(video: HTMLVideoElement, status: FrameStatus
   let waiting = false
   let presentedTime = -Infinity
   let retry = false
+  let resuming = false
   let retryTimer: ReturnType<typeof setTimeout> | undefined
 
   function confirmFrame() {
-    if (!waiting || !seek || video.seeking || video.readyState < video.HAVE_CURRENT_DATA) return
+    if (resuming || !waiting || !seek || video.seeking || video.readyState < video.HAVE_CURRENT_DATA) return
     if (seek.probe && seek.frame !== wanted) return
     if (Math.abs(video.currentTime - seek.time) >= seek.frameDuration * 0.5) return
     if (hasFrameCallback && Math.abs(presentedTime - seek.frame * seek.frameDuration) >= seek.frameDuration * 0.75) return
@@ -51,6 +52,22 @@ export function createVideoRenderer(video: HTMLVideoElement, status: FrameStatus
 
   function onData() {
     confirmFrame()
+    wake()
+  }
+
+  function onVisibilityChange() {
+    clearTimeout(retryTimer)
+    if (document.hidden) return
+
+    // A backgrounded tab can keep a native seek pending and drop its frame callback.
+    resuming = true
+    retry = false
+    presentedTime = -Infinity
+    if (seek) status.expect()
+    if (hasFrameCallback) {
+      video.cancelVideoFrameCallback(callbackId)
+      callbackId = video.requestVideoFrameCallback(onFrame)
+    }
     wake()
   }
 
@@ -77,17 +94,19 @@ export function createVideoRenderer(video: HTMLVideoElement, status: FrameStatus
   return {
     load() {
       status.expect()
+      document.addEventListener("visibilitychange", onVisibilityChange)
       if (hasFrameCallback) callbackId = video.requestVideoFrameCallback(onFrame)
       video.src = SRC
       video.load()
     },
     draw(progress: number) {
       wanted = Math.round(progress * (FILM_FRAMES - 1))
+      if (stopped || document.hidden || priming || !Number.isFinite(video.duration) || video.duration <= 0) return
       // A newer target can replace a settled seek even if it never presented offscreen.
-      if (stopped || priming || video.seeking || !Number.isFinite(video.duration) || video.duration <= 0) return
+      if (video.seeking && !resuming) return
       confirmFrame()
       const sameFrame = seek?.frame === wanted
-      if (sameFrame && (!waiting || !retry)) return
+      if (sameFrame && !resuming && (!waiting || !retry)) return
 
       clearTimeout(retryTimer)
       if (retry && hasFrameCallback) {
@@ -106,7 +125,9 @@ export function createVideoRenderer(video: HTMLVideoElement, status: FrameStatus
         retry = true
         wake()
       }, PRESENTATION_GRACE)
-      if (Math.abs(video.currentTime - time) > 1e-4) {
+      const needsSeek = resuming || Math.abs(video.currentTime - time) > 1e-4
+      resuming = false
+      if (needsSeek) {
         try {
           video.currentTime = time
         } catch {
@@ -119,6 +140,7 @@ export function createVideoRenderer(video: HTMLVideoElement, status: FrameStatus
     destroy() {
       stopped = true
       clearTimeout(retryTimer)
+      document.removeEventListener("visibilitychange", onVisibilityChange)
       video.removeEventListener("loadedmetadata", prime)
       video.removeEventListener("loadeddata", onData)
       video.removeEventListener("canplay", onData)

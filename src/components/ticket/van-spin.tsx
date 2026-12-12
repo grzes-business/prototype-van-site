@@ -19,11 +19,11 @@ import { PRICES } from "@/lib/pricing"
 
 /** First frame of each chapter in the film, and the copy shown while it plays. */
 const CHAPTERS = [
-  { from: 0, still: 0, label: "Wokół", title: "Jeden van, z każdej strony", note: "Automat, 2.0 diesel, jazda do 5 osób" },
-  { from: 185, still: 90, label: "Dach", title: "Dach podnoszony", note: "4 miejsca do spania, układ 2×2" },
-  { from: 395, still: 152, label: "Rowery", title: "Rowery na klapie", note: "2 na klapie lub 4 na haku" },
-  { from: 612, still: 245, label: "Markiza", title: "Rozwijana markiza", note: "W standardzie, cień i miejsce przy vanie" },
-  { from: 785, still: 318, label: "Przedsionek", title: "Przedsionek 3×3 m", note: `Opcjonalnie, ${PRICES.tentPerDay} zł za dobę` },
+  { from: 0, still: "walkaround", label: "Wokół", title: "Jeden van, z każdej strony", note: "Automat, 2.0 diesel, jazda do 5 osób" },
+  { from: 185, still: "pop-top", label: "Dach", title: "Dach podnoszony", note: "4 miejsca do spania, układ 2×2" },
+  { from: 395, still: "bike-rack", label: "Rowery", title: "Rowery na klapie", note: "2 na klapie lub 4 na haku" },
+  { from: 612, still: "awning", label: "Markiza", title: "Rozwijana markiza", note: "W standardzie, cień i miejsce przy vanie" },
+  { from: 785, still: "annex", label: "Przedsionek", title: "Przedsionek 3×3 m", note: `Opcjonalnie, ${PRICES.tentPerDay} zł za dobę` },
 ] as const
 
 const FILM_CLASS = "van-film absolute left-1/2 top-1/2 -z-10 aspect-video w-[min(100%,calc(100svh*16/9))] -translate-x-1/2 -translate-y-1/2"

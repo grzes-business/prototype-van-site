@@ -16,7 +16,7 @@ const COUNT = 319
 const COARSE_STRIDE = 32
 export const FRAME_SIZE = { width: 800, height: 450 }
 
-export const frameSrc = (index: number) => `/van-video/frames/${String(index).padStart(3, "0")}.webp`
+const frameSrc = (index: number) => `/van-video/frames/${String(index).padStart(3, "0")}.webp`
 
 /** Coarse to fine, so scrubbing works before everything has arrived: the last frame, every 32nd, every 16th, … */
 function loadOrder() {

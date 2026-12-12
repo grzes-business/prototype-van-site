@@ -1,6 +1,4 @@
-import { frameSrc, FRAME_SIZE } from "./frames-renderer"
-
-export function createStillsRenderer(stage: HTMLElement, frames: readonly number[]) {
+export function createStillsRenderer(stage: HTMLElement, names: readonly string[]) {
   const images: HTMLImageElement[] = []
   const decoded = new Set<number>()
   let target = 0
@@ -18,10 +16,11 @@ export function createStillsRenderer(stage: HTMLElement, frames: readonly number
   return {
     load(chapter: number) {
       target = chapter
-      frames.forEach((frame, index) => {
-        const image = new Image(FRAME_SIZE.width, FRAME_SIZE.height)
+      names.forEach((name, index) => {
+        const image = new Image(1920, 1080)
         image.alt = ""
-        image.src = frameSrc(frame)
+        if (index === chapter) image.fetchPriority = "high"
+        image.src = `/van-video/stills/${name}.webp`
         images.push(image)
         stage.append(image)
         void image.decode().then(() => {
