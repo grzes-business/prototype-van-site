@@ -1,15 +1,14 @@
 /**
- * The rental business's details, used by the legal pages (and anywhere else that needs them).
+ * Public business details shared by the footer and legal drafts.
  * Empty values render as a highlighted [do uzupełnienia] placeholder, so a missing field is visible on the page.
  */
 export const COMPANY = {
-  /** Full registered name, e.g. "Jan Kowalski Wendrovan" (as in CEIDG/KRS). */
-  name: "",
+  name: "MTK Biuro Rachunkowe",
   /** Street, postcode and town of the registered address. */
-  address: "",
-  nip: "",
+  address: "ul. Jana Kilińskiego 6/11, 56-400 Oleśnica",
+  nip: "9111673296",
   /** REGON, optional. */
-  regon: "",
+  regon: "020904810",
   email: "",
   phone: "",
 }
