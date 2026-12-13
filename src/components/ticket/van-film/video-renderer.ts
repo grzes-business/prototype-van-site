@@ -9,12 +9,10 @@
  */
 
 import type { FrameStatus } from "./frame-watchdog"
+import { FILM_FRAMES } from "./timeline"
 
 const SRC = "/van-video/van.mp4"
 const PRESENTATION_GRACE = 180
-
-/** Frames in the film, at 30 fps. */
-export const FILM_FRAMES = 955
 
 /** Wake the scroll tracker when the video can accept its next seek. */
 export function createVideoRenderer(video: HTMLVideoElement, status: FrameStatus, wake: () => void) {

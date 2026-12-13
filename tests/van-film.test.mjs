@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { registerHooks } from "node:module"
 import { test } from "node:test"
-import { transpileModule, ModuleKind } from "typescript"
+import { transpileModule, ModuleKind, ScriptTarget } from "typescript"
 
 const typescript = registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -14,12 +14,13 @@ const typescript = registerHooks({
   load(url, context, nextLoad) {
     if (!url.endsWith(".ts")) return nextLoad(url, context)
     const source = readFileSync(new URL(url), "utf8")
-    const { outputText } = transpileModule(source, { compilerOptions: { module: ModuleKind.ESNext } })
+    const { outputText } = transpileModule(source, { compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ES2022 } })
     return { format: "module", source: outputText, shortCircuit: true }
   },
 })
 const { trackScrollProgress } = await import("../src/components/ticket/van-film/scroll-progress.ts")
-const { createVideoRenderer, FILM_FRAMES } = await import("../src/components/ticket/van-film/video-renderer.ts")
+const { createVideoRenderer } = await import("../src/components/ticket/van-film/video-renderer.ts")
+const { FILM_FRAMES } = await import("../src/components/ticket/van-film/timeline.ts")
 const { createFrameWatchdog } = await import("../src/components/ticket/van-film/frame-watchdog.ts")
 const { createStillsRenderer } = await import("../src/components/ticket/van-film/stills-renderer.ts")
 const { selectFilmRenderer } = await import("../src/components/ticket/van-film/select-renderer.ts")
@@ -221,14 +222,16 @@ test("only standard macOS desktop Safari uses the high-resolution canvas", () =>
   }
 })
 
-function mockGlobals(t, values) {
+function mockGlobals(values) {
+  const originals = Object.keys(values).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)])
   for (const [key, value] of Object.entries(values)) {
-    const original = Object.getOwnPropertyDescriptor(globalThis, key)
     Object.defineProperty(globalThis, key, { configurable: true, value })
-    t.after(() => {
+  }
+  return () => {
+    for (const [key, original] of originals) {
       if (original) Object.defineProperty(globalThis, key, original)
       else Reflect.deleteProperty(globalThis, key)
-    })
+    }
   }
 }
 
@@ -244,7 +247,7 @@ function setupSafari(t) {
   let deferDecode = false
   let finishDecode
   const document = Object.assign(new EventTarget(), { hidden: false })
-  mockGlobals(t, {
+  const restore = mockGlobals({
     document,
     fetch: (url, { signal }) => new Promise((resolve, reject) => {
       const index = Number(url.match(/\/(\d{3})\.webp$/)[1])
@@ -284,7 +287,7 @@ function setupSafari(t) {
   const status = { expect: t.mock.fn(), ready: t.mock.fn(), fail: t.mock.fn() }
   const wake = t.mock.fn()
   const renderer = createSafariFramesRenderer(canvas, status, wake)
-  t.after(() => renderer.destroy())
+  t.after(() => { renderer.destroy(); restore() })
   return {
     ...renderer, canvas, status, wake, requests, pixels, decoded,
     get peakDecoded() { return peakDecoded },
@@ -386,7 +389,7 @@ test("watchdog defers a stall offscreen and in a hidden tab, then starts the ful
   const names = ["walkaround", "pop-top", "bike-rack", "awning", "annex"]
   const images = []
   let intersection
-  mockGlobals(t, {
+  const restore = mockGlobals({
     document,
     window: { innerHeight: 900 },
     IntersectionObserver: class {
@@ -405,7 +408,7 @@ test("watchdog defers a stall offscreen and in a hidden tab, then starts the ful
   const stills = createStillsRenderer(stage, names)
   const fail = t.mock.fn(() => stills.load(3))
   const watchdog = createFrameWatchdog({ getBoundingClientRect: () => ({ top: 0, bottom: 900 }) }, fail)
-  t.after(() => { watchdog.destroy(); stills.destroy() })
+  t.after(() => { watchdog.destroy(); stills.destroy(); restore() })
   watchdog.expect()
   t.mock.timers.tick(10000)
   assert.equal(fail.mock.callCount(), 0)
