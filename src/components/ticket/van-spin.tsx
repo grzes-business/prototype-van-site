@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 
+import { createFrameWatchdog } from "@/components/ticket/van-film/frame-watchdog"
 import { createFramesRenderer, FRAME_SIZE } from "@/components/ticket/van-film/frames-renderer"
 import { onceNear, trackScrollProgress } from "@/components/ticket/van-film/scroll-progress"
+import { createStillsRenderer } from "@/components/ticket/van-film/stills-renderer"
 import { createVideoRenderer, FILM_FRAMES } from "@/components/ticket/van-film/video-renderer"
 import { PRICES } from "@/lib/pricing"
 
@@ -17,13 +19,15 @@ import { PRICES } from "@/lib/pricing"
 
 /** First frame of each chapter in the film, and the copy shown while it plays. */
 const CHAPTERS = [
-  { from: 0, label: "Wokół", title: "Jeden van, z każdej strony", note: "Automat, 2.0 diesel, jazda do 5 osób" },
-  { from: 185, label: "Dach", title: "Dach podnoszony", note: "4 miejsca do spania, układ 2×2" },
-  { from: 395, label: "Rowery", title: "Rowery na klapie", note: "2 na klapie lub 4 na haku" },
-  { from: 612, label: "Markiza", title: "Rozwijana markiza", note: "W standardzie, cień i miejsce przy vanie" },
-  { from: 785, label: "Przedsionek", title: "Przedsionek 3×3 m", note: `Opcjonalnie, ${PRICES.tentPerDay} zł za dobę` },
+  { from: 0, still: "walkaround", label: "Wokół", title: "Jeden van, z każdej strony", note: "Automat, 2.0 diesel, jazda do 5 osób" },
+  { from: 185, still: "pop-top", label: "Dach", title: "Dach podnoszony", note: "4 miejsca do spania, układ 2×2" },
+  { from: 395, still: "bike-rack", label: "Rowery", title: "Rowery na klapie", note: "2 na klapie lub 4 na haku" },
+  { from: 612, still: "awning", label: "Markiza", title: "Rozwijana markiza", note: "W standardzie, cień i miejsce przy vanie" },
+  { from: 785, still: "annex", label: "Przedsionek", title: "Przedsionek 3×3 m", note: `Opcjonalnie, ${PRICES.tentPerDay} zł za dobę` },
 ] as const
 
+const FILM_CLASS = "van-film absolute left-1/2 top-1/2 -z-10 aspect-video w-[min(100%,calc(100svh*16/9))] -translate-x-1/2 -translate-y-1/2"
+const FILM_LABEL = "Biały van z podnoszonym dachem: obrót, otwarcie dachu, bagażnik na rowery, markiza i przedsionek"
 const STARTS = CHAPTERS.map((chapter) => chapter.from / FILM_FRAMES)
 
 /** How full a chapter's progress bar is, worked out in CSS from --progress on the bars' container. */
@@ -35,6 +39,7 @@ function barFill(index: number) {
 
 export function VanSpin() {
   const sectionRef = useRef<HTMLElement>(null)
+  const stillsRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const barsRef = useRef<HTMLDivElement>(null)
@@ -42,27 +47,43 @@ export function VanSpin() {
 
   useEffect(() => {
     const section = sectionRef.current
+    const stills = stillsRef.current
     const video = videoRef.current
     const canvas = canvasRef.current
-    if (!section || !video || !canvas) return
+    if (!section || !stills || !video || !canvas) return
 
     const touch = window.matchMedia("(pointer: coarse), (max-width: 767px)").matches
     video.hidden = touch
     canvas.hidden = !touch
 
-    const renderer = touch ? createFramesRenderer(canvas) : createVideoRenderer(video, () => scroll.wake())
-    const scroll = trackScrollProgress(section, (progress) => {
-      renderer.draw(progress)
-      barsRef.current?.style.setProperty("--progress", String(progress))
-      setChapter(STARTS.findLastIndex((start) => progress >= start))
+    let currentChapter = 0
+    let fallback: ReturnType<typeof createStillsRenderer> | undefined
+    const watchdog = createFrameWatchdog(touch ? canvas : video, () => {
+      renderer.destroy()
+      video.hidden = true
+      canvas.hidden = true
+      fallback = createStillsRenderer(stills, CHAPTERS.map(({ still }) => still))
+      fallback.load(currentChapter)
     })
-    // the film is several MB, so it waits until the section is close and doesn't compete with the hero at page load
+    const renderer = touch
+      ? createFramesRenderer(canvas, watchdog)
+      : createVideoRenderer(video, watchdog, () => scroll.wake())
+    const scroll = trackScrollProgress(section, (progress) => {
+      currentChapter = STARTS.findLastIndex((start) => progress >= start)
+      if (fallback) fallback.draw(currentChapter)
+      else renderer.draw(progress)
+      barsRef.current?.style.setProperty("--progress", String(progress))
+      setChapter(currentChapter)
+    })
+    // The film is several MB, so it waits until the section is close.
     const cancelLoad = onceNear(section, renderer.load)
 
     return () => {
       cancelLoad()
       scroll.destroy()
-      renderer.destroy()
+      watchdog.destroy()
+      if (fallback) fallback.destroy()
+      else renderer.destroy()
     }
   }, [])
 
@@ -88,9 +109,9 @@ export function VanSpin() {
           playsInline
           preload="auto"
           disablePictureInPicture
-          aria-label="Biały van z podnoszonym dachem: obrót, otwarcie dachu, bagażnik na rowery, markiza i przedsionek"
+          aria-label={FILM_LABEL}
           role="img"
-          className="van-film absolute left-1/2 top-1/2 -z-10 aspect-video w-[min(100%,calc(100svh*16/9))] -translate-x-1/2 -translate-y-1/2"
+          className={FILM_CLASS}
         />
         <canvas
           ref={canvasRef}
@@ -98,9 +119,10 @@ export function VanSpin() {
           width={FRAME_SIZE.width}
           height={FRAME_SIZE.height}
           role="img"
-          aria-label="Biały van z podnoszonym dachem: obrót, otwarcie dachu, bagażnik na rowery, markiza i przedsionek"
-          className="van-film absolute left-1/2 top-1/2 -z-10 aspect-video w-[min(100%,calc(100svh*16/9))] -translate-x-1/2 -translate-y-1/2"
+          aria-label={FILM_LABEL}
+          className={FILM_CLASS}
         />
+        <div ref={stillsRef} hidden role="img" aria-label={FILM_LABEL} className={`${FILM_CLASS} van-stills`} />
         <div className="min-h-0 flex-1" />
 
         <div className="flex items-end justify-between gap-6">
