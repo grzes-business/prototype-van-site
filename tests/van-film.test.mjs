@@ -25,6 +25,7 @@ const { createFrameWatchdog } = await import("../src/components/ticket/van-film/
 const { createStillsRenderer } = await import("../src/components/ticket/van-film/stills-renderer.ts")
 const { selectFilmRenderer } = await import("../src/components/ticket/van-film/select-renderer.ts")
 const { createSafariFramesRenderer } = await import("../src/components/ticket/van-film/safari-frames-renderer.ts")
+const { createFramePreloader, coarseToFine } = await import("../src/components/ticket/van-film/frame-preloader.ts")
 typescript.deregister()
 
 function setupVideo(t) {
@@ -429,4 +430,58 @@ test("watchdog defers a stall offscreen and in a hidden tab, then starts the ful
   assert.equal(images.findIndex(image => image.active), 3)
   stills.draw(1)
   assert.equal(images.findIndex(image => image.active), 1)
+})
+
+test("the preloader fetches every frame once, coarse to fine, and only stop() cancels it", async t => {
+  const order = coarseToFine(319)
+  assert.equal(order.length, 319)
+  assert.equal(new Set(order).size, 319)
+  assert.deepEqual(order.slice(0, 3), [0, 32, 64])
+
+  const requests = []
+  const restore = mockGlobals({
+    fetch: (url, { signal }) => new Promise((resolve, reject) => {
+      const request = { url, signal, resolve: () => resolve({ ok: true, blob: async () => ({ url }) }) }
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true })
+      requests.push(request)
+    }),
+  })
+  t.after(restore)
+
+  const preloader = createFramePreloader(40, index => `/f/${index}`)
+  preloader.start()
+  preloader.start()
+  assert.deepEqual(requests.map(r => r.url), ["/f/0", "/f/32", "/f/16", "/f/8"])
+  while (requests.some(r => !r.done)) {
+    for (const r of requests.filter(r => !r.done)) { r.done = true; r.resolve() }
+    await flush()
+  }
+  assert.equal(requests.length, 40)
+  assert.equal(new Set(requests.map(r => r.url)).size, 40)
+  assert.ok(requests.every(r => !r.signal.aborted))
+  assert.deepEqual(preloader.get(39), { url: "/f/39" })
+
+  preloader.stop()
+  assert.equal(preloader.get(39), undefined)
+  assert.ok(requests.every(r => r.signal.aborted))
+})
+
+test("Safari paints preloaded frames without requesting them again", async t => {
+  const pixels = []
+  const restore = mockGlobals({
+    document: Object.assign(new EventTarget(), { hidden: false }),
+    fetch: () => assert.fail("a preloaded frame must not be fetched"),
+    createImageBitmap: async blob => ({ index: blob.index, close() {} }),
+  })
+  const canvas = Object.assign(new EventTarget(), {
+    getContext: () => ({ drawImage: bitmap => pixels.push(bitmap.index) }),
+  })
+  const status = { expect: t.mock.fn(), ready: t.mock.fn(), fail: t.mock.fn() }
+  const renderer = createSafariFramesRenderer(canvas, status, t.mock.fn(), index => ({ index }))
+  t.after(() => { renderer.destroy(); restore() })
+  renderer.draw(185 / FILM_FRAMES)
+  renderer.load()
+  for (let i = 0; i < 5; i++) await flush()
+  assert.ok(pixels.includes(Math.round(185 / FILM_FRAMES * 318)))
+  assert.equal(status.fail.mock.callCount(), 0)
 })

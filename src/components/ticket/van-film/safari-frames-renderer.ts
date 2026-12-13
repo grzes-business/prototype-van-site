@@ -14,7 +14,15 @@ const OFFSETS = [0, 1, 2, -1, 3, -2, 4]
  * ffmpeg -i public/van-video/van.mp4 -vf "select='not(mod(n\,3))'" -vsync vfr -c:v libwebp -quality 90 \
  *   -compression_level 6 -start_number 0 public/van-video/safari-frames/%03d.webp
  */
-export function createSafariFramesRenderer(canvas: HTMLCanvasElement, status: FrameStatus, wake: () => void) {
+export const safariFrameUrl = (index: number) => `/van-video/safari-frames/${String(index).padStart(3, "0")}.webp`
+
+/** `preloaded` returns a frame's bytes if the background preloader already has them, so no request is needed. */
+export function createSafariFramesRenderer(
+  canvas: HTMLCanvasElement,
+  status: FrameStatus,
+  wake: () => void,
+  preloaded?: (index: number) => Blob | undefined,
+) {
   const decoded = new Map<number, ImageBitmap>()
   const loading = new Map<number, AbortController>()
   const failed = new Set<number>()
@@ -55,10 +63,12 @@ export function createSafariFramesRenderer(canvas: HTMLCanvasElement, status: Fr
   async function loadFrame(index: number, controller: AbortController) {
     const { signal } = controller
     try {
-      const file = String(index).padStart(3, "0")
-      const response = await fetch(`/van-video/safari-frames/${file}.webp`, { signal, cache: "force-cache" })
-      if (!response.ok) throw new Error(`Could not load van frame ${index}`)
-      const blob = await response.blob()
+      let blob = preloaded?.(index)
+      if (!blob) {
+        const response = await fetch(safariFrameUrl(index), { signal, cache: "force-cache" })
+        if (!response.ok) throw new Error(`Could not load van frame ${index}`)
+        blob = await response.blob()
+      }
       if (signal.aborted) return
       // An in-progress browser decode may still finish after a scroll jump or teardown.
       const bitmap = await createImageBitmap(blob)

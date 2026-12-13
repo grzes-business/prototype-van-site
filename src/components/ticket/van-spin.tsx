@@ -4,11 +4,12 @@ import { useEffect, useRef, useState, type CSSProperties } from "react"
 
 import { createFrameWatchdog } from "@/components/ticket/van-film/frame-watchdog"
 import { createFramesRenderer, FRAME_SIZE } from "@/components/ticket/van-film/frames-renderer"
-import { createSafariFramesRenderer } from "@/components/ticket/van-film/safari-frames-renderer"
+import { createFramePreloader } from "@/components/ticket/van-film/frame-preloader"
+import { createSafariFramesRenderer, safariFrameUrl } from "@/components/ticket/van-film/safari-frames-renderer"
 import { selectFilmRenderer } from "@/components/ticket/van-film/select-renderer"
 import { onceNear, trackScrollProgress } from "@/components/ticket/van-film/scroll-progress"
 import { createStillsRenderer } from "@/components/ticket/van-film/stills-renderer"
-import { FILM_FRAMES } from "@/components/ticket/van-film/timeline"
+import { FILM_FRAMES, SAMPLED_FRAME_COUNT } from "@/components/ticket/van-film/timeline"
 import { createVideoRenderer } from "@/components/ticket/van-film/video-renderer"
 import { PRICES } from "@/lib/pricing"
 
@@ -63,16 +64,19 @@ export function VanSpin() {
     let fallback: ReturnType<typeof createStillsRenderer> | undefined
     const watchdog = createFrameWatchdog(route === "video" ? video : canvas, () => {
       renderer.destroy()
+      preloader?.stop()
       video.hidden = true
       canvas.hidden = true
       fallback = createStillsRenderer(stills, CHAPTERS.map(({ still }) => still))
       fallback.load(currentChapter)
     })
     const wake = () => scroll.wake()
+    // Safari downloads the whole sequence in the background, so scrolling reads frames from memory.
+    const preloader = route === "safari" ? createFramePreloader(SAMPLED_FRAME_COUNT, safariFrameUrl) : undefined
     const renderer = route === "video"
       ? createVideoRenderer(video, watchdog, wake)
       : route === "safari"
-        ? createSafariFramesRenderer(canvas, watchdog, wake)
+        ? createSafariFramesRenderer(canvas, watchdog, wake, preloader?.get)
         : createFramesRenderer(canvas, watchdog)
     const scroll = trackScrollProgress(section, (progress) => {
       currentChapter = STARTS.findLastIndex((start) => progress >= start)
@@ -82,10 +86,14 @@ export function VanSpin() {
       setChapter(currentChapter)
     })
     // The film is several MB, so it waits until the section is close.
-    const cancelLoad = onceNear(section, renderer.load)
+    const cancelLoad = onceNear(section, () => {
+      preloader?.start()
+      renderer.load()
+    })
 
     return () => {
       cancelLoad()
+      preloader?.stop()
       scroll.destroy()
       watchdog.destroy()
       if (fallback) fallback.destroy()
