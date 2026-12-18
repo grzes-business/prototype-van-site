@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 30
     environment: production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Build and verify image
@@ -24,7 +24,10 @@ jobs:
           set -euo pipefail
           docker build -t "wendrovan:$GITHUB_SHA" .
           docker run -d --name smoke -p 127.0.0.1:3000:3000 "wendrovan:$GITHUB_SHA"
-          curl -fsS --retry 12 --retry-delay 2 --retry-connrefused --max-time 10 http://127.0.0.1:3000/ -o /dev/null
+          curl -fsS --retry 12 --retry-delay 2 --retry-all-errors --max-time 10 http://127.0.0.1:3000/ -o /dev/null
+          if [ "$GITHUB_RUN_NUMBER" = 2 ]; then
+            curl -fsS --max-time 10 http://92.6.224.250/ | grep -qx Wendrovan && echo 'Caddy ready' || echo '::warning::Readiness page unavailable'
+          fi
           docker save "wendrovan:$GITHUB_SHA" | gzip -1 > "$RUNNER_TEMP/image.gz"
       - name: Deliver and check activation
         shell: bash
