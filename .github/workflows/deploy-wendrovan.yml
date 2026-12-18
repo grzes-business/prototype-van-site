@@ -1,0 +1,59 @@
+name: Deploy Wendrovan
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: van-production
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -t "wendrovan:$GITHUB_SHA" .
+          docker run -d --name smoke -p 127.0.0.1:3000:3000 "wendrovan:$GITHUB_SHA"
+          curl -fsS --retry 12 --retry-delay 2 --retry-connrefused --max-time 10 http://127.0.0.1:3000/ -o /dev/null
+          docker save "wendrovan:$GITHUB_SHA" | gzip -1 > "$RUNNER_TEMP/image.gz"
+      - name: Deliver and check activation
+        shell: bash
+        env:
+          HOST: ${{ secrets.VAN_SFTP_HOST }}
+          KEY: ${{ secrets.VAN_SFTP_PRIVATE_KEY }}
+          HOSTS: ${{ secrets.VAN_SFTP_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          if [ -z "$HOST" ]; then echo '::warning::Image tested. Deployment pending SFTP configuration.'; exit 0; fi
+          test -n "$KEY" && test -n "$HOSTS" || exit 1
+          cd "$RUNNER_TEMP"
+          umask 077
+          trap 'rm -f identity hosts image.gz' EXIT
+          printf '%s\n' "$KEY" > identity
+          printf '%s\n' "$HOSTS" > hosts
+          unset KEY HOSTS
+          send() {
+            sftp -b - -i identity -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=hosts -o ConnectTimeout=10 "deploy@$HOST"
+          }
+          id="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          sha256sum image.gz | cut -d' ' -f1 > checksum
+          printf 'put image.gz %s.part\nchmod 640 %s.part\nput checksum %s.sum\nchmod 640 %s.sum\nrename %s.part %s.ready\n' "$id" "$id" "$id" "$id" "$id" "$id" | send
+          for i in {1..60}; do
+            if printf 'get /status/%s result\n' "$id" | send 2>/dev/null; then
+              grep -qx ok result
+              exit
+            fi
+            sleep 5
+          done
+          echo 'No receipt from server' >&2
+          exit 1
