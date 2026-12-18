@@ -10,8 +10,7 @@
  */
 
 import type { FrameStatus } from "./frame-watchdog"
-
-const COUNT = 319
+import { SAMPLED_FRAME_COUNT as COUNT } from "./timeline"
 // The initial pass loads every 32nd frame, so the closest one can be 16 away.
 const COARSE_STRIDE = 32
 export const FRAME_SIZE = { width: 800, height: 450 }
