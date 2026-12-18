@@ -1,4 +1,4 @@
-name: Deploy Wendrovan
+name: Build and deploy Wendrovan
 on:
   push:
     branches: [main]
@@ -25,10 +25,19 @@ jobs:
           docker build -t "wendrovan:$GITHUB_SHA" .
           docker run -d --name smoke -p 127.0.0.1:3000:3000 "wendrovan:$GITHUB_SHA"
           curl -fsS --retry 12 --retry-delay 2 --retry-all-errors --max-time 10 http://127.0.0.1:3000/ -o /dev/null
-          if [ "$GITHUB_RUN_NUMBER" = 2 ]; then
-            curl -fsS --max-time 10 http://92.6.224.250/ | grep -qx Wendrovan && echo 'Caddy ready' || echo '::warning::Readiness page unavailable'
+          echo 'Docker build and local HTTP check passed.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Check production configuration
+        env:
+          CONFIGURED: ${{ secrets.VAN_SFTP_HOST != '' && secrets.VAN_SFTP_PRIVATE_KEY != '' && secrets.VAN_SFTP_KNOWN_HOSTS != '' }}
+        run: |
+          if [ "$CONFIGURED" != true ]; then
+            echo 'No deployment. Configure VAN_SFTP_HOST, VAN_SFTP_PRIVATE_KEY and VAN_SFTP_KNOWN_HOSTS in production.' >> "$GITHUB_STEP_SUMMARY"
+            echo '::error::Incomplete production SFTP configuration. No files uploaded.'
+            exit 1
           fi
-          docker save "wendrovan:$GITHUB_SHA" | gzip -1 > "$RUNNER_TEMP/image.gz"
+      - name: Package image
+        run: docker save "wendrovan:$GITHUB_SHA" | gzip -1 > "$RUNNER_TEMP/image.gz"
+        shell: bash
       - name: Deliver and check activation
         shell: bash
         env:
@@ -37,8 +46,6 @@ jobs:
           HOSTS: ${{ secrets.VAN_SFTP_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
-          if [ -z "$HOST" ]; then echo '::warning::Image tested. Deployment pending SFTP configuration.'; exit 0; fi
-          test -n "$KEY" && test -n "$HOSTS" || exit 1
           cd "$RUNNER_TEMP"
           umask 077
           trap 'rm -f identity hosts image.gz' EXIT
@@ -53,10 +60,11 @@ jobs:
           printf 'put image.gz %s.part\nchmod 640 %s.part\nput checksum %s.sum\nchmod 640 %s.sum\nrename %s.part %s.ready\n' "$id" "$id" "$id" "$id" "$id" "$id" | send
           for i in {1..60}; do
             if printf 'get /status/%s result\n' "$id" | send 2>/dev/null; then
-              grep -qx ok result
-              exit
+              grep -qx ok result || { echo '::error::The VM rejected this release.'; exit 1; }
+              echo "VM confirmed activation of $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
             fi
             sleep 5
           done
-          echo 'No receipt from server' >&2
+          echo '::error::No receipt from server'
           exit 1
